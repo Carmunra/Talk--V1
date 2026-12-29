@@ -10,6 +10,29 @@ Antes de publicar, consulte [Publicação](docs/PUBLICACAO.md) e [LGPD e proteç
 
 O operador escolheu hospedar na AWS e manter Firebase para login/banco. O fluxo de [publicação AWS e recuperação](docs/PUBLICACAO_AWS.md) testa a imagem, verifica prontidão e atualiza site/manutenção com recibo de recuperação. Depende de contas reais, configuração dos ambientes e aprovação dos custos/acessos. A [alternativa Google Cloud](docs/PUBLICACAO_AUTOMATICA.md) permanece documentada, mas não é a rota selecionada.
 
+## Engineering walkthrough · From booking to class
+
+Talkê connects learners and teachers. The server checks who owns a booking, the payment provider confirms payment, and each lesson has its own meeting link.
+
+```mermaid
+flowchart TD
+ A[React client] --> B[Express API]
+ B --> C[Firebase Auth and Firestore]
+ B --> D[Asaas subscription]
+ D -->|Payment confirmation| B
+ B --> E[Google Meet lesson link]
+```
+
+**Rehearsal with emulators** · With two test accounts, attempt to reserve the same slot. Check that only one reservation succeeds and that a user cannot access the other account’s booking. Use the test payment adapter for the checkout scenario. Keep real charges disabled.
+
+| Question | Check |
+| --- | --- |
+| Do server modules pass the coverage thresholds? | `npm run test:coverage` |
+| Are Firestore rules and concurrent reservations covered? | `npm run test:rules` |
+| Does the simulated user journey work? | `npm run test:e2e` |
+
+[Development setup](#desenvolvimento) · [Launch checklist](docs/PREPARACAO_LANCAMENTO_2026_11_11.md)
+
 ## Desenvolvimento
 
 Requisitos: Node 22.23.4+, npm 10 e Java 21 para o emulador Firestore.
