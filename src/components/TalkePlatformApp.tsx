@@ -25,6 +25,7 @@ import {
 import { TalkeLogo } from './TalkeLogo';
 import { TRACKS_DATA } from '../data/tracksData';
 import { useLocalState } from '../lib/useLocalState';
+import { PlatformDrills } from './PlatformDrills';
 
 type RoleView = 'student' | 'teacher';
 type StudentTab = 'home' | 'tracks' | 'practice' | 'materials' | 'schedule';
@@ -124,6 +125,7 @@ export function TalkePlatformApp({
   // Flashcards state
   const [cardIdx, setCardIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
+  const [practiceMode, setPracticeMode] = useState<'flashcards' | 'drills'>('flashcards');
   const [masteredIds, setMasteredIds] = useLocalState<string[]>('talke_demo_mastered', []);
 
   // Materials lightbox + notes
@@ -560,71 +562,106 @@ export function TalkePlatformApp({
           )}
 
           {roleView === 'student' && studentTab === 'practice' && (
-            <div className="mx-auto max-w-2xl space-y-6">
-              <div className="rounded-3xl border border-blue-200/80 bg-white p-8 shadow-sm">
-                <div className="flex items-center justify-between text-xs font-extrabold">
-                  <span className="rounded-full bg-blue-50 px-3 py-1 text-blue-700">
-                    {currentCard.category}
-                  </span>
-                  <span className="text-slate-400">
-                    Card {cardIdx + 1} de {FLASHCARDS.length} · {masteredIds.length} dominados
-                  </span>
-                </div>
-
-                {/* Card clicável para virar */}
+            <div className="mx-auto max-w-2xl space-y-5">
+              <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1.5 shadow-2xs">
                 <button
                   type="button"
-                  onClick={() => setFlipped((f) => !f)}
-                  className="mt-6 flex min-h-56 w-full flex-col items-center justify-center rounded-3xl border-2 border-dashed border-blue-200 bg-gradient-to-br from-[#f0f7fd] via-white to-sky-50/50 p-8 text-center transition-all hover:border-blue-400"
+                  onClick={() => setPracticeMode('flashcards')}
+                  className={`rounded-xl border-0 px-4 py-2 text-xs font-extrabold transition-all ${
+                    practiceMode === 'flashcards'
+                      ? 'bg-[#0c2340] text-white'
+                      : 'bg-transparent text-slate-600 hover:bg-blue-50'
+                  }`}
                 >
-                  {!flipped ? (
-                    <>
-                      <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
-                        Inglês · Clique para virar
-                      </span>
-                      <p className="mt-3 text-3xl font-extrabold text-[#0c2340]">
-                        {currentCard.en}
-                      </p>
-                      <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-slate-400">
-                        <RotateCw size={14} /> Revelar tradução e exemplo
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
-                        Português & Pronúncia
-                      </span>
-                      <p className="mt-2 text-2xl font-extrabold text-[#0c2340]">
-                        {currentCard.pt}
-                      </p>
-                      <p className="mt-1 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
-                        Pronúncia: {currentCard.pron}
-                      </p>
-                      <p className="mt-4 text-sm italic text-slate-600">“{currentCard.example}”</p>
-                    </>
-                  )}
+                  Flashcards ({FLASHCARDS.length})
                 </button>
-
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setFlipped(false);
-                      setCardIdx((i) => (i + 1) % FLASHCARDS.length);
-                    }}
-                    className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                  >
-                    Revisar depois
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleMasterCard}
-                    className="rounded-xl border-0 bg-emerald-600 px-6 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-700"
-                  >
-                    Dominei essa expressão! (+15 XP)
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  onClick={() => setPracticeMode('drills')}
+                  className={`rounded-xl border-0 px-4 py-2 text-xs font-extrabold transition-all ${
+                    practiceMode === 'drills'
+                      ? 'bg-gradient-to-r from-[#0066F6] to-[#0284C7] text-white'
+                      : 'bg-transparent text-slate-600 hover:bg-blue-50'
+                  }`}
+                >
+                  Desafio de Frases (Drills)
+                </button>
               </div>
+
+              {practiceMode === 'drills' ? (
+                <PlatformDrills
+                  onEarnXp={(amount, msg) => {
+                    setXp((v) => v + amount);
+                    setBookedToast(msg);
+                    window.setTimeout(() => setBookedToast(''), 3000);
+                  }}
+                />
+              ) : (
+                <div className="rounded-3xl border border-blue-200/80 bg-white p-8 shadow-sm">
+                  <div className="flex items-center justify-between text-xs font-extrabold">
+                    <span className="rounded-full bg-blue-50 px-3 py-1 text-blue-700">
+                      {currentCard.category}
+                    </span>
+                    <span className="text-slate-400">
+                      Card {cardIdx + 1} de {FLASHCARDS.length} · {masteredIds.length} dominados
+                    </span>
+                  </div>
+
+                  {/* Card clicável para virar */}
+                  <button
+                    type="button"
+                    onClick={() => setFlipped((f) => !f)}
+                    className="mt-6 flex min-h-56 w-full flex-col items-center justify-center rounded-3xl border-2 border-dashed border-blue-200 bg-gradient-to-br from-[#f0f7fd] via-white to-sky-50/50 p-8 text-center transition-all hover:border-blue-400"
+                  >
+                    {!flipped ? (
+                      <>
+                        <span className="text-xs font-bold uppercase tracking-wider text-blue-600">
+                          Inglês · Clique para virar
+                        </span>
+                        <p className="mt-3 text-3xl font-extrabold text-[#0c2340]">
+                          {currentCard.en}
+                        </p>
+                        <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-slate-400">
+                          <RotateCw size={14} /> Revelar tradução e exemplo
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
+                          Português & Pronúncia
+                        </span>
+                        <p className="mt-2 text-2xl font-extrabold text-[#0c2340]">
+                          {currentCard.pt}
+                        </p>
+                        <p className="mt-1 rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
+                          Pronúncia: {currentCard.pron}
+                        </p>
+                        <p className="mt-4 text-sm italic text-slate-600">“{currentCard.example}”</p>
+                      </>
+                    )}
+                  </button>
+
+                  <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFlipped(false);
+                        setCardIdx((i) => (i + 1) % FLASHCARDS.length);
+                      }}
+                      className="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    >
+                      Revisar depois
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleMasterCard}
+                      className="rounded-xl border-0 bg-emerald-600 px-6 py-2.5 text-xs font-extrabold text-white hover:bg-emerald-700"
+                    >
+                      Dominei essa expressão! (+15 XP)
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
