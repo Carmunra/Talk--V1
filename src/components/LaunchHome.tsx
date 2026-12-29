@@ -185,9 +185,13 @@ export function LaunchHome({
           </div>
           <button
             onClick={() => onNavigate(role === 'TEACHER' ? 'payments' : 'plans')}
-            className="w-full"
+            className="btn-secondary w-full"
           >
-            {role === 'TEACHER' ? 'Acompanhar repasses' : 'Ver plano e validades'}
+            {role === 'TEACHER'
+              ? config.paymentsEnabled
+                ? 'Acompanhar pagamentos'
+                : 'Acompanhar repasses'
+              : 'Ver plano e validades'}
           </button>
         </article>
       </div>
@@ -213,13 +217,25 @@ export function LaunchHome({
 
       {role === 'TEACHER' && (
         <div className="card space-y-2">
-          <h2 className="font-extrabold text-[#0c2340]">R$ 40 por aula concluída e confirmada</h2>
-          <p className="text-sm text-slate-600">
-            {earnings?.recipientVerified
-              ? 'Seu cadastro de recebimento está verificado.'
-              : 'O suporte acompanha a verificação do seu cadastro para receber.'}{' '}
-            Veja a situação de cada repasse na área Repasses.
-          </p>
+          {config.paymentsEnabled ? (
+            <>
+              <h2 className="font-extrabold text-[#0c2340]">Pagamentos por aula via Mercado Pago</h2>
+              <p className="text-sm text-slate-600">
+                A comissão da Talkê é de 15% por aula paga (tarifas do Mercado Pago são adicionais).
+                Acompanhe o status das suas aulas na área Pagamentos.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 className="font-extrabold text-[#0c2340]">R$ 40 por aula concluída e confirmada</h2>
+              <p className="text-sm text-slate-600">
+                {earnings?.recipientVerified
+                  ? 'Seu cadastro de recebimento está verificado.'
+                  : 'O suporte acompanha a verificação do seu cadastro para receber.'}{' '}
+                Veja a situação de cada repasse na área Repasses.
+              </p>
+            </>
+          )}
         </div>
       )}
     </section>
@@ -257,76 +273,80 @@ export function FirstLessonJourney({
   const pct = Math.round((doneCount / steps.length) * 100);
 
   return (
-    <section className="card mb-6 space-y-4" aria-label="Seus próximos passos">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="font-extrabold text-lg text-[#0c2340]">
-          {teacher ? 'Prepare seu perfil para ensinar' : 'Vamos preparar sua primeira aula'}
-        </h2>
-        <span className="text-xs font-extrabold text-blue-700">
-          {doneCount} de {steps.length} concluídas ({pct}%)
-        </span>
-      </div>
+    <section
+      className="mb-6 rounded-2xl border border-blue-200/80 bg-white px-5 py-4 shadow-xs"
+      aria-label="Seus próximos passos"
+    >
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="text-sm font-extrabold text-[#0c2340]">
+              {teacher ? 'Prepare seu perfil para ensinar' : 'Vamos preparar sua primeira aula'}
+            </h2>
+            <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-extrabold text-blue-700">
+              {doneCount}/{steps.length} ({pct}%)
+            </span>
+          </div>
 
-      <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-[#0066F6] to-[#0098DB] transition-all duration-300"
-          style={{ width: `${pct}%` }}
-        />
-      </div>
+          <div className="h-1.5 w-full max-w-md overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#0066F6] to-[#0098DB] transition-all duration-300"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
 
-      <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {steps.map((step, i) => (
-          <li
-            key={step.label}
-            className={`rounded-2xl border p-3.5 transition-colors ${
-              step.done
-                ? 'border-emerald-200 bg-emerald-50/50'
-                : 'border-slate-200/80 bg-slate-50/80'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-extrabold text-[#0c2340]">
-                {i + 1}. {step.label}
-              </span>
-              {step.done && <CheckCircle2 size={15} className="shrink-0 text-emerald-600" />}
-            </div>
-            <p className="mt-1 text-xs text-slate-600">
-              {step.done
-                ? 'Concluído'
-                : i === 2 && pendingCheckout
-                  ? 'Pagamento em acompanhamento'
-                  : 'A concluir'}
+          <ol className="flex flex-wrap gap-2 pt-0.5">
+            {steps.map((step, i) => (
+              <li
+                key={step.label}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold ${
+                  step.done
+                    ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
+                    : 'border-slate-200 bg-slate-50 text-slate-600'
+                }`}
+              >
+                {step.done ? (
+                  <CheckCircle2 size={13} className="shrink-0 text-emerald-600" />
+                ) : (
+                  <span className="text-slate-400">{i + 1}.</span>
+                )}
+                <span>{step.label}</span>
+                {!step.done && i === 2 && pendingCheckout && (
+                  <span className="text-blue-600">· em acompanhamento</span>
+                )}
+              </li>
+            ))}
+          </ol>
+
+          {session?.profile && session.profile.status !== 'ACTIVE' && (
+            <p className="text-xs text-amber-800">
+              Sua verificação está em acompanhamento. O atendimento pode esclarecer a pendência e o
+              próximo passo.
             </p>
-          </li>
-        ))}
-      </ol>
+          )}
+        </div>
 
-      <p className="text-xs text-slate-600">
-        {session?.profile && session.profile.status !== 'ACTIVE'
-          ? 'Sua verificação está em acompanhamento. O atendimento pode esclarecer a pendência e o próximo passo.'
-          : 'Conclua as etapas para reservar e participar das aulas.'}
-      </p>
-
-      {session?.profile?.status === 'ACTIVE' && (
-        <button
-          onClick={() =>
-            onNavigate(
-              teacher
-                ? 'teacher-profile'
-                : config.subscriptionsEnabled && !hasPlan
-                  ? 'plans'
-                  : 'teachers',
-            )
-          }
-          className="border-0 bg-blue-600 text-white hover:bg-blue-700"
-        >
-          {teacher
-            ? 'Completar meu perfil'
-            : config.subscriptionsEnabled && !hasPlan
-              ? 'Escolher ou acompanhar meu plano'
-              : 'Escolher professor e horário'}
-        </button>
-      )}
+        {session?.profile?.status === 'ACTIVE' && (
+          <button
+            onClick={() =>
+              onNavigate(
+                teacher
+                  ? 'teacher-profile'
+                  : config.subscriptionsEnabled && !hasPlan
+                    ? 'plans'
+                    : 'teachers',
+              )
+            }
+            className="shrink-0 rounded-xl border-0 bg-gradient-to-r from-[#0066F6] to-[#0284C7] px-4 py-2.5 text-xs font-extrabold text-white shadow-sm hover:from-blue-700 hover:to-sky-700"
+          >
+            {teacher
+              ? 'Completar meu perfil'
+              : config.subscriptionsEnabled && !hasPlan
+                ? 'Escolher ou acompanhar meu plano'
+                : 'Escolher professor e horário'}
+          </button>
+        )}
+      </div>
     </section>
   );
 }

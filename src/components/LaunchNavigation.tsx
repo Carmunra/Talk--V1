@@ -1,5 +1,35 @@
 import React, { useRef, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import {
+  BookOpen,
+  Calendar,
+  ChevronDown,
+  CreditCard,
+  FileText,
+  Home,
+  Shield,
+  Sparkles,
+  Target,
+  TrendingUp,
+  User,
+  Users,
+} from 'lucide-react';
+
+const TAB_ICONS: Record<string, typeof Home> = {
+  home: Home,
+  teachers: Users,
+  plans: CreditCard,
+  lessons: Calendar,
+  payments: CreditCard,
+  progress: TrendingUp,
+  materials: BookOpen,
+  'privacy-panel': Shield,
+  diagnostic: Target,
+  family: Users,
+  'teacher-profile': User,
+  admin: Sparkles,
+  privacy: Shield,
+  terms: FileText,
+};
 
 export function LaunchNavigation({
   items,
@@ -28,16 +58,15 @@ export function LaunchNavigation({
 
   const renderButton = ([value, label]: string[], more = false) => {
     const isSelected = selected === value;
+    const Icon = TAB_ICONS[value] || Sparkles;
     return (
       <button
         type="button"
         key={value}
-        className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-bold transition-all ${
+        className={`flex w-full items-center gap-3 whitespace-nowrap rounded-xl border-0 px-3.5 py-2.5 text-left text-sm font-bold transition-all ${
           isSelected
-            ? 'selected border-blue-600 bg-blue-600 text-white shadow-sm shadow-blue-600/20'
-            : more
-              ? 'border-slate-200 bg-slate-50/80 text-slate-700 hover:border-blue-200 hover:bg-blue-50/70 hover:text-blue-700'
-              : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-blue-50/60 hover:text-blue-700'
+            ? 'selected bg-white text-[#0c2340] shadow-md shadow-black/15'
+            : 'bg-transparent text-slate-300 hover:bg-white/10 hover:text-white'
         }`}
         aria-current={isSelected ? 'page' : undefined}
         onClick={() => {
@@ -48,32 +77,40 @@ export function LaunchNavigation({
           }
         }}
       >
-        {label}
+        <Icon size={16} className={isSelected ? 'shrink-0 text-blue-600' : 'shrink-0 text-sky-300'} />
+        <span className="truncate">{label}</span>
       </button>
     );
   };
 
   return (
-    <div className="mb-8 space-y-3">
-      <nav aria-label="Navegação principal" className="flex gap-2 overflow-x-auto pb-1">
+    <div className="space-y-4">
+      <nav
+        aria-label="Navegação principal"
+        className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0"
+      >
         {items.filter(([value]) => primary.includes(value)).map((item) => renderButton(item))}
       </nav>
+
       <details
         open={open}
         onToggle={(e) => setOpen(e.currentTarget.open)}
-        className="rounded-2xl border border-slate-200/80 bg-white p-3.5 shadow-2xs"
+        className="rounded-2xl border border-white/10 bg-white/[0.04] p-2.5"
       >
         <summary
           ref={summary}
-          className="flex cursor-pointer list-none items-center justify-between text-xs font-extrabold uppercase tracking-wider text-slate-500 hover:text-blue-700"
+          className="flex cursor-pointer list-none items-center justify-between px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-sky-300/90 hover:text-white"
         >
           <span>Mais opções</span>
           <ChevronDown
-            size={16}
-            className="talke-chevron text-slate-400 transition-transform duration-200"
+            size={15}
+            className="talke-chevron text-sky-300/80 transition-transform duration-200"
           />
         </summary>
-        <nav aria-label="Outras áreas da conta" className="flex flex-wrap gap-2 pt-3">
+        <nav
+          aria-label="Outras áreas da conta"
+          className="mt-2 flex flex-wrap gap-1 lg:flex-col lg:flex-nowrap"
+        >
           {items
             .filter(([value]) => !primary.includes(value))
             .map((item) => renderButton(item, true))}

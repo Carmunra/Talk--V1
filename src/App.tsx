@@ -275,28 +275,82 @@ export default function App() {
       (!session.profile || session.profile.termsVersion !== config.termsVersion),
   );
   return (
-    <div className="min-h-screen bg-[#f6fafe] text-slate-800">
+    <div className={`min-h-screen bg-[#f4f8fc] text-slate-800 ${!publicLanding ? 'lg:flex' : ''}`}>
       {!publicLanding && (
-        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 md:px-8">
-            <div className="flex items-center gap-4">
-              <a href="/" aria-label="Talkê, início" className="no-underline">
-                <TalkeLogo size="sm" showSubtitle={false} />
+        <aside className="flex w-full flex-col justify-between border-b border-slate-800 bg-[#0c2340] p-4 text-white lg:sticky lg:top-0 lg:h-screen lg:w-72 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-5">
+          <div className="space-y-5">
+            <div className="flex items-center justify-between gap-3">
+              <a
+                href="/"
+                aria-label="Talkê, início"
+                className="inline-flex rounded-2xl bg-white px-3 py-1.5 no-underline shadow-xs"
+              >
+                <TalkeLogo size="xs" showSubtitle={false} />
               </a>
-              <span className="hidden rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 sm:inline-flex">
-                Aulas de inglês · 50 minutos
+              <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-sky-200">
+                50 min · 1:1
               </span>
             </div>
+
+            {!needsRegistration && (
+              <LaunchNavigation
+                items={[
+                  ...(active ? [['home', 'Início']] : []),
+                  ['teachers', 'Professores'],
+                  ['plans', 'Planos'],
+                  ...(active
+                    ? [
+                        ['lessons', 'Minhas aulas'],
+                        [
+                          'payments',
+                          role === 'TEACHER' && !config.paymentsEnabled
+                            ? 'Repasses'
+                            : 'Pagamentos',
+                        ],
+                        ['progress', 'Desenvolvimento'],
+                        ['materials', 'Materiais'],
+                      ]
+                    : []),
+                  ...(firebaseUser && session?.profile ? [['privacy-panel', 'Meus dados']] : []),
+                  ...(active && (role === 'STUDENT' || childId)
+                    ? [['diagnostic', 'Objetivos']]
+                    : []),
+                  ...(active && role === 'GUARDIAN' ? [['family', 'Família']] : []),
+                  ...(active && role === 'TEACHER' ? [['teacher-profile', 'Meu perfil']] : []),
+                  ...(session?.isAdmin ? [['admin', 'Administração']] : []),
+                  ['privacy', 'Privacidade'],
+                  ['terms', 'Termos'],
+                ]}
+                selected={tab}
+                active={active}
+                role={role}
+                isAdmin={session?.isAdmin}
+                onNavigate={setTab}
+              />
+            )}
+          </div>
+
+          <div className="mt-5 border-t border-white/10 pt-4">
             {firebaseUser ? (
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-semibold text-slate-700">
-                  {session?.profile?.name || firebaseUser.displayName || 'Sua conta'}
-                </span>
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-extrabold text-white">
+                    {session?.profile?.name || firebaseUser.displayName || 'Sua conta'}
+                  </p>
+                  <p className="truncate text-[11px] text-sky-200/75">
+                    {role === 'TEACHER'
+                      ? 'Professor'
+                      : role === 'GUARDIAN'
+                        ? 'Responsável'
+                        : 'Aluno Talkê'}
+                  </p>
+                </div>
                 <button
                   onClick={async () => {
                     await logout();
                     setTab('teachers');
                   }}
+                  className="shrink-0 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
                 >
                   Sair
                 </button>
@@ -304,70 +358,39 @@ export default function App() {
             ) : (
               <button
                 onClick={() => void action(loginWithGoogle, 'Login realizado')}
-                className="border-0 bg-blue-600 text-white hover:bg-blue-700"
+                className="w-full rounded-xl border-0 bg-blue-600 py-2.5 text-xs font-extrabold text-white hover:bg-blue-700"
               >
                 Entrar com Google
               </button>
             )}
           </div>
-        </header>
+        </aside>
       )}
-      {import.meta.env.MODE === 'test' && !firebaseUser && (
-        <form
-          className="p-4 flex gap-2"
-          aria-label="Login de teste"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const data = new FormData(e.currentTarget);
-            await action(
-              () =>
-                signInWithEmailAndPassword(
-                  auth,
-                  String(data.get('email')),
-                  String(data.get('password')),
-                ),
-              'Login realizado',
-            );
-          }}
-        >
-          <input aria-label="E-mail de teste" name="email" type="email" required />
-          <input aria-label="Senha de teste" name="password" type="password" required />
-          <button>Entrar no emulador</button>
-        </form>
-      )}
-      <div className={publicLanding ? '' : 'max-w-7xl mx-auto p-4 md:p-8'}>
-        {!publicLanding && (
-          <LaunchNavigation
-            items={[
-              ...(active ? [['home', 'Início']] : []),
-              ['teachers', 'Professores'],
-              ['plans', 'Planos'],
-              ...(active
-                ? [
-                    ['lessons', 'Minhas aulas'],
-                    [
-                      'payments',
-                      role === 'TEACHER' && !config.paymentsEnabled ? 'Repasses' : 'Pagamentos',
-                    ],
-                    ['progress', 'Desenvolvimento'],
-                    ['materials', 'Materiais'],
-                  ]
-                : []),
-              ...(firebaseUser && session?.profile ? [['privacy-panel', 'Meus dados']] : []),
-              ...(active && (role === 'STUDENT' || childId) ? [['diagnostic', 'Objetivos']] : []),
-              ...(active && role === 'GUARDIAN' ? [['family', 'Família']] : []),
-              ...(active && role === 'TEACHER' ? [['teacher-profile', 'Meu perfil']] : []),
-              ...(session?.isAdmin ? [['admin', 'Administração']] : []),
-              ['privacy', 'Privacidade'],
-              ['terms', 'Termos'],
-            ]}
-            selected={tab}
-            active={active}
-            role={role}
-            isAdmin={session?.isAdmin}
-            onNavigate={setTab}
-          />
+      <div className={publicLanding ? '' : 'min-w-0 flex-1'}>
+        {import.meta.env.MODE === 'test' && !firebaseUser && (
+          <form
+            className="p-4 flex gap-2"
+            aria-label="Login de teste"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const data = new FormData(e.currentTarget);
+              await action(
+                () =>
+                  signInWithEmailAndPassword(
+                    auth,
+                    String(data.get('email')),
+                    String(data.get('password')),
+                  ),
+                'Login realizado',
+              );
+            }}
+          >
+            <input aria-label="E-mail de teste" name="email" type="email" required />
+            <input aria-label="Senha de teste" name="password" type="password" required />
+            <button>Entrar no emulador</button>
+          </form>
         )}
+        <div className={publicLanding ? '' : 'mx-auto max-w-6xl p-4 sm:p-6 lg:p-8'}>
         {(message || authError) && (
           <p role="status" className="mx-auto max-w-7xl rounded-xl bg-blue-50 p-4">
             {message || authError}
@@ -862,8 +885,6 @@ export default function App() {
               </>
             )}
           </section>
-        ) : tab === 'privacy-panel' && subjectId ? (
-          <PrivacyPanel subjectId={subjectId} />
         ) : tab === 'progress' ? (
           <section className="card space-y-4">
             <h1 className="text-2xl font-bold">Desenvolvimento</h1>
@@ -905,8 +926,6 @@ export default function App() {
               </details>
             ))}
           </section>
-        ) : tab === 'admin' && session?.isAdmin ? (
-          <AdminPanel subscriptionsEnabled={config.subscriptionsEnabled} />
         ) : (
           <p>Selecione uma opção disponível para sua conta.</p>
         )}
@@ -984,6 +1003,7 @@ export default function App() {
           />
         </Suspense>
       )}
+      </div>
     </div>
   );
 }
