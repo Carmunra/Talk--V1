@@ -74,8 +74,8 @@ export function PublicLanding({
 
   return (
     <div className="min-h-screen bg-[#f6fafe] pb-20 text-slate-800 md:pb-0">
-      {/* Header fixo limpo com efeito glass */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/85 backdrop-blur-lg">
+      {/* Header fixo limpo e 100% responsivo (sempre em 1 linha) */}
+      <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/90 backdrop-blur-lg">
         <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           <a
             href="#inicio"
@@ -87,64 +87,64 @@ export function PublicLanding({
 
           <nav
             aria-label="Navegação da página inicial"
-            className="hidden items-center gap-7 text-sm font-semibold text-slate-600 md:flex"
+            className="hidden items-center gap-5 text-sm font-semibold text-slate-600 lg:flex xl:gap-7"
           >
-            <a href="#trilhas" className="text-slate-600 no-underline hover:text-blue-600">
+            <a
+              href="#trilhas"
+              className="whitespace-nowrap text-slate-600 no-underline hover:text-blue-600"
+            >
               Trilhas
             </a>
-            <a href="#materiais" className="text-slate-600 no-underline hover:text-blue-600">
+            <a
+              href="#materiais"
+              className="whitespace-nowrap text-slate-600 no-underline hover:text-blue-600"
+            >
               Aulas reais
-            </a>
-            <a href="#metodologia" className="text-slate-600 no-underline hover:text-blue-600">
-              Metodologia
-            </a>
-            <a href="#perfis" className="text-slate-600 no-underline hover:text-blue-600">
-              Perfis
-            </a>
-            {onOpenPlatform && (
-              <button
-                type="button"
-                onClick={onOpenPlatform}
-                className="border-0 bg-blue-50 px-3 py-1.5 text-sm font-extrabold text-blue-700 hover:bg-blue-100"
-              >
-                Plataforma
-              </button>
-            )}
-            <a href="#niveis" className="text-slate-600 no-underline hover:text-blue-600">
-              Teste de nível
             </a>
             <button
               type="button"
               onClick={() => onNavigate('teachers')}
-              className="border-0 bg-transparent px-0 py-0 text-sm font-semibold text-slate-600 hover:bg-transparent hover:text-blue-600"
+              className="whitespace-nowrap border-0 bg-transparent px-0 py-0 text-sm font-semibold text-slate-600 hover:bg-transparent hover:text-blue-600"
             >
               Professores
             </button>
             <button
               type="button"
               onClick={() => onNavigate('plans')}
-              className="border-0 bg-transparent px-0 py-0 text-sm font-semibold text-slate-600 hover:bg-transparent hover:text-blue-600"
+              className="whitespace-nowrap border-0 bg-transparent px-0 py-0 text-sm font-semibold text-slate-600 hover:bg-transparent hover:text-blue-600"
             >
               Planos
             </button>
-            <a href="#faq" className="text-slate-600 no-underline hover:text-blue-600">
-              Dúvidas
+            <a
+              href="#niveis"
+              className="hidden whitespace-nowrap text-slate-600 no-underline hover:text-blue-600 xl:inline"
+            >
+              Teste de nível
             </a>
+            {onOpenPlatform && (
+              <button
+                type="button"
+                onClick={onOpenPlatform}
+                className="whitespace-nowrap rounded-xl border-0 bg-blue-50 px-3.5 py-1.5 text-sm font-extrabold text-blue-700 hover:bg-blue-100"
+              >
+                Plataforma
+              </button>
+            )}
           </nav>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2.5">
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="hidden items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white no-underline shadow-sm shadow-blue-600/20 transition-colors hover:bg-blue-700 lg:inline-flex"
+              className="hidden whitespace-nowrap items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white no-underline shadow-sm shadow-blue-600/20 transition-colors hover:bg-blue-700 xl:inline-flex"
             >
               Aula experimental
             </a>
             <button
               type="button"
               onClick={onLogin}
-              className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:border-blue-300 hover:text-blue-700"
+              className="whitespace-nowrap rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:border-blue-300 hover:text-blue-700"
             >
               Cadastre-se
             </button>
@@ -153,7 +153,7 @@ export function PublicLanding({
               aria-label={mobileMenuOpen ? 'Fechar menu' : 'Abrir menu'}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2.5 text-slate-700 md:hidden"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white p-0 text-slate-700 lg:hidden"
             >
               {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -161,8 +161,15 @@ export function PublicLanding({
         </div>
 
         {mobileMenuOpen && (
-          <div className="border-t border-slate-200/80 bg-white px-4 py-4 shadow-lg md:hidden">
+          <div className="border-t border-slate-200/80 bg-white px-4 py-4 shadow-lg lg:hidden">
             <nav aria-label="Menu mobile" className="flex flex-col gap-1.5 text-sm font-semibold">
+              <a
+                href="#trilhas"
+                onClick={() => setMobileMenuOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-slate-700 no-underline hover:bg-blue-50 hover:text-blue-700"
+              >
+                Trilhas
+              </a>
               <a
                 href="#materiais"
                 onClick={() => setMobileMenuOpen(false)}
@@ -184,18 +191,6 @@ export function PublicLanding({
               >
                 Perfil do Aluno e Professor
               </a>
-              {onOpenPlatform && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    onOpenPlatform();
-                  }}
-                  className="justify-start border-0 bg-blue-50 px-3 py-2.5 text-left text-sm font-extrabold text-blue-700"
-                >
-                  Abrir Plataforma Interativa
-                </button>
-              )}
               <a
                 href="#niveis"
                 onClick={() => setMobileMenuOpen(false)}
@@ -229,6 +224,26 @@ export function PublicLanding({
                 className="rounded-xl px-3 py-2.5 text-slate-700 no-underline hover:bg-blue-50 hover:text-blue-700"
               >
                 Dúvidas
+              </a>
+              {onOpenPlatform && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenPlatform();
+                  }}
+                  className="mt-1 justify-start border-0 bg-blue-50 px-3 py-2.5 text-left text-sm font-extrabold text-blue-700"
+                >
+                  Abrir Plataforma Interativa
+                </button>
+              )}
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-extrabold text-white no-underline"
+              >
+                Aula experimental gratuita <ArrowRight size={16} />
               </a>
             </nav>
           </div>
