@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
+  Download,
   Expand,
   FileText,
   Flame,
@@ -16,6 +17,7 @@ import {
   Play,
   Plus,
   RotateCw,
+  Search,
   Sparkles,
   Star,
   UserCheck,
@@ -128,8 +130,10 @@ export function TalkePlatformApp({
   const [practiceMode, setPracticeMode] = useState<'flashcards' | 'drills'>('flashcards');
   const [masteredIds, setMasteredIds] = useLocalState<string[]>('talke_demo_mastered', []);
 
-  // Materials lightbox + notes
+  // Materials lightbox + notes + search/filter
   const [lightbox, setLightbox] = useState<{ title: string; img: string } | null>(null);
+  const [matCategory, setMatCategory] = useState<string>('Todas');
+  const [matQuery, setMatQuery] = useState<string>('');
   const [slideNotes, setSlideNotes] = useLocalState<Record<string, string>>(
     'talke_demo_slide_notes',
     {},
@@ -666,43 +670,95 @@ export function TalkePlatformApp({
           )}
 
           {roleView === 'student' && studentTab === 'materials' && (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {LIBRARY_SLIDES.map((s) => (
-                <div
-                  key={s.id}
-                  className="flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs"
-                >
-                  <div className="relative bg-[#08172b]">
-                    <img
-                      src={s.img}
-                      alt={s.title}
-                      className="aspect-[16/10] w-full object-contain"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setLightbox({ title: s.title, img: s.img })}
-                      className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-xl border border-white/20 bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-blue-600"
-                    >
-                      <Expand size={12} /> Ampliar
-                    </button>
-                  </div>
-                  <div className="p-4 space-y-2.5">
-                    <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-extrabold text-blue-700">
-                      {s.cat}
-                    </span>
-                    <h3 className="text-sm font-extrabold text-[#0c2340]">{s.title}</h3>
-                    <input
-                      type="text"
-                      placeholder="Adicionar anotação pessoal neste slide..."
-                      value={slideNotes[s.id] || ''}
-                      onChange={(e) =>
-                        setSlideNotes((prev) => ({ ...prev, [s.id]: e.target.value }))
-                      }
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
-                    />
-                  </div>
+            <div className="space-y-5">
+              <div className="flex flex-col gap-3 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap gap-1.5">
+                  {['Todas', 'Viagens', 'Tech & Games', 'Trabalho', 'Fundamentos', 'Kids'].map(
+                    (cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setMatCategory(cat)}
+                        className={`rounded-full px-3.5 py-1.5 text-xs font-extrabold transition-all ${
+                          matCategory === cat
+                            ? 'border-0 bg-[#0c2340] text-white'
+                            : 'border border-slate-200 bg-slate-50 text-slate-600 hover:border-blue-300'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ),
+                  )}
                 </div>
-              ))}
+                <div className="relative w-full sm:w-64">
+                  <Search size={14} className="absolute left-3 top-3 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Buscar material..."
+                    value={matQuery}
+                    onChange={(e) => setMatQuery(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {LIBRARY_SLIDES.filter((s) => {
+                  if (matCategory !== 'Todas' && s.cat !== matCategory) return false;
+                  if (
+                    matQuery.trim() &&
+                    !s.title.toLowerCase().includes(matQuery.toLowerCase()) &&
+                    !s.cat.toLowerCase().includes(matQuery.toLowerCase())
+                  )
+                    return false;
+                  return true;
+                }).map((s) => (
+                  <div
+                    key={s.id}
+                    className="flex flex-col justify-between overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-xs"
+                  >
+                    <div className="relative bg-[#08172b]">
+                      <img
+                        src={s.img}
+                        alt={s.title}
+                        className="aspect-[16/10] w-full object-contain"
+                      />
+                      <div className="absolute right-3 top-3 flex gap-1.5">
+                        <a
+                          href={s.img}
+                          download={`${s.id}.png`}
+                          aria-label={`Baixar ${s.title}`}
+                          className="inline-flex items-center gap-1 rounded-xl border border-white/20 bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white no-underline hover:bg-emerald-600"
+                        >
+                          <Download size={12} />
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => setLightbox({ title: s.title, img: s.img })}
+                          className="inline-flex items-center gap-1 rounded-xl border border-white/20 bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-blue-600"
+                        >
+                          <Expand size={12} /> Ampliar
+                        </button>
+                      </div>
+                    </div>
+                    <div className="p-4 space-y-2.5">
+                      <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[10px] font-extrabold text-blue-700">
+                        {s.cat}
+                      </span>
+                      <h3 className="text-sm font-extrabold text-[#0c2340]">{s.title}</h3>
+                      <input
+                        type="text"
+                        placeholder="Adicionar anotação pessoal neste slide..."
+                        value={slideNotes[s.id] || ''}
+                        onChange={(e) =>
+                          setSlideNotes((prev) => ({ ...prev, [s.id]: e.target.value }))
+                        }
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 
