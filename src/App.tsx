@@ -269,6 +269,11 @@ export default function App() {
   };
   const activeTrack = getTrackBySlug(activeTrackSlug);
   const publicLanding = !firebaseUser && !loadingAuth && tab === 'teachers';
+  const needsRegistration = Boolean(
+    firebaseUser &&
+      session &&
+      (!session.profile || session.profile.termsVersion !== config.termsVersion),
+  );
   return (
     <div className="min-h-screen bg-[#f6fafe] text-slate-800">
       {!publicLanding && (
@@ -386,7 +391,7 @@ export default function App() {
             </select>
           </label>
         )}
-        {firebaseUser && !loadingAuth && (
+        {firebaseUser && !loadingAuth && !needsRegistration && (
           <FirstLessonJourney
             session={session}
             verifiedEmail={firebaseUser.emailVerified}
@@ -444,10 +449,13 @@ export default function App() {
               </section>
             )}
           </>
-        ) : firebaseUser &&
-          session &&
-          (!session.profile || session.profile.termsVersion !== config.termsVersion) ? (
-          <Registration config={config} profile={session.profile} onSaved={refreshProfiles} />
+        ) : needsRegistration ? (
+          <Registration
+            config={config}
+            profile={session?.profile}
+            suggestedName={firebaseUser?.displayName || undefined}
+            onSaved={refreshProfiles}
+          />
         ) : session?.profile && !active ? (
           <section className="card space-y-4">
             <p>

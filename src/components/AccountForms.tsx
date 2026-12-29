@@ -1,72 +1,265 @@
 import React, { useState } from 'react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  GraduationCap,
+  ShieldCheck,
+  Sparkles,
+  UserCheck,
+  Users,
+} from 'lucide-react';
 import { api, post } from '../lib/apiClient';
+
+const ACCOUNT_OPTIONS = [
+  {
+    value: 'STUDENT',
+    label: 'Aluno adulto',
+    desc: 'Quero fazer aulas particulares de inglês 1:1',
+    icon: GraduationCap,
+    mascot: '/media/mascots/mascot-conversation.png',
+  },
+  {
+    value: 'GUARDIAN',
+    label: 'Responsável por menor',
+    desc: 'Quero gerenciar aulas para meu filho ou dependente',
+    icon: Users,
+    mascot: '/media/mascots/mascot-kids.png',
+  },
+  {
+    value: 'TEACHER',
+    label: 'Professor',
+    desc: 'Quero dar aulas de inglês online na Talkê',
+    icon: UserCheck,
+    mascot: '/media/mascots/mascot-career.png',
+  },
+] as const;
+
 export function Registration({
   config,
   onSaved,
   profile,
+  suggestedName,
 }: {
   config: any;
   onSaved: () => Promise<void>;
   profile?: any;
+  suggestedName?: string;
 }) {
-  const [message, setMessage] = useState(''),
-    [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [accountType, setAccountType] = useState<string>(profile?.accountType || 'STUDENT');
+
+  const selectedOption =
+    ACCOUNT_OPTIONS.find((opt) => opt.value === accountType) || ACCOUNT_OPTIONS[0];
+
   return (
-    <form
-      className="card space-y-4"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        setBusy(true);
-        const data = new FormData(e.currentTarget);
-        try {
-          await post('/api/profiles', {
-            name: data.get('name'),
-            birthDate: data.get('birthDate'),
-            accountType: data.get('accountType'),
-            acceptedTerms: data.get('terms') === 'on',
-            termsVersion: config.termsVersion,
-          });
-          await onSaved();
-        } catch (error) {
-          setMessage((error as Error).message);
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      <h2 className="text-xl font-bold">Complete seu cadastro</h2>
-      <label>
-        Nome
-        <input name="name" required maxLength={120} defaultValue={profile?.name} />
-      </label>
-      <label>
-        Data de nascimento
-        <input name="birthDate" type="date" required defaultValue={profile?.birthDate} />
-      </label>
-      <label>
-        Tipo de conta
-        <select
-          name="accountType"
-          defaultValue={profile?.accountType || 'STUDENT'}
-          disabled={!!profile}
+    <section className="mx-auto max-w-5xl py-4 sm:py-8 animate-talke-enter">
+      <div className="overflow-hidden rounded-[2rem] border border-slate-200/90 bg-white shadow-xl shadow-blue-950/[0.06] lg:grid lg:grid-cols-12">
+        {/* Coluna Esquerda — Boas-vindas, Mascote Dinâmico e Etapas */}
+        <div className="relative flex flex-col justify-between bg-gradient-to-br from-[#0c2340] via-[#133b6e] to-[#0284C7] p-7 text-white sm:p-9 lg:col-span-5">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3.5 py-1 text-xs font-extrabold text-sky-200">
+              <Sparkles size={13} /> Falta menos de 1 minuto
+            </span>
+
+            <h1 className="mt-5 text-2xl font-extrabold leading-tight sm:text-3xl">
+              Bem-vindo à Talkê!
+            </h1>
+            <p className="mt-2.5 text-sm leading-relaxed text-blue-100">
+              Confirme seus dados básicos para liberar seu painel, escolher professores verificados
+              e agendar suas aulas de 50 minutos.
+            </p>
+
+            {/* Mascote 3D que muda conforme o perfil escolhido */}
+            <div className="my-6 flex items-center justify-center">
+              <div className="relative flex h-40 w-40 items-center justify-center rounded-full bg-white/10 ring-1 ring-white/20">
+                <img
+                  src={selectedOption.mascot}
+                  alt={`Mascote Talkê — ${selectedOption.label}`}
+                  className="h-36 w-36 object-contain drop-shadow-[0_12px_18px_rgba(0,0,0,0.28)] transition-all duration-300"
+                />
+              </div>
+            </div>
+
+            {/* Passos enxutos integrados */}
+            <ol className="space-y-2.5 text-xs">
+              <li className="flex items-center gap-2.5 font-semibold text-emerald-300">
+                <CheckCircle2 size={16} className="shrink-0" />
+                <span>1. Conta Google conectada</span>
+              </li>
+              <li className="flex items-center gap-2.5 font-extrabold text-white">
+                <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-sky-400 text-[10px] text-[#0c2340]">
+                  2
+                </span>
+                <span>2. Completar seu cadastro (agora)</span>
+              </li>
+              <li className="flex items-center gap-2.5 font-medium text-blue-200/75">
+                <span className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-blue-200/40 text-[10px]">
+                  3
+                </span>
+                <span>3. Escolher professor e agendar aula</span>
+              </li>
+            </ol>
+          </div>
+
+          <p className="mt-6 flex items-center gap-2 border-t border-white/15 pt-4 text-[11px] text-blue-100/80">
+            <ShieldCheck size={15} className="shrink-0 text-emerald-300" />
+            <span>Seus dados seguem a LGPD e você pode gerenciá-los a qualquer momento.</span>
+          </p>
+        </div>
+
+        {/* Coluna Direita — Formulário focado e limpo */}
+        <form
+          className="flex flex-col justify-between space-y-6 p-7 sm:p-9 lg:col-span-7"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setBusy(true);
+            setMessage('');
+            const data = new FormData(e.currentTarget);
+            try {
+              await post('/api/profiles', {
+                name: data.get('name'),
+                birthDate: data.get('birthDate'),
+                accountType: data.get('accountType'),
+                acceptedTerms: data.get('terms') === 'on',
+                termsVersion: config.termsVersion,
+              });
+              await onSaved();
+            } catch (error) {
+              setMessage((error as Error).message);
+            } finally {
+              setBusy(false);
+            }
+          }}
         >
-          <option value="STUDENT">Aluno adulto</option>
-          <option value="GUARDIAN">Responsável por menor</option>
-          <option value="TEACHER">Professor</option>
-        </select>
-      </label>
-      {profile && <input type="hidden" name="accountType" value={profile.accountType} />}
-      <p>
-        Menores precisam de cadastro pelo responsável adulto. Idade mínima atendida:{' '}
-        {config.minimumAge} anos.
-      </p>
-      <label className="flex gap-2">
-        <input name="terms" type="checkbox" required />
-        Li os termos e o aviso de privacidade (versão {config.termsVersion}).
-      </label>
-      <button disabled={busy}>Salvar cadastro</button>
-      {message && <p role="status">{message}</p>}
-    </form>
+          <div className="space-y-5">
+            <div>
+              <h2 className="text-2xl font-extrabold tracking-tight text-[#0c2340]">
+                Complete seu cadastro
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                Escolha como você vai usar a Talkê e informe seus dados abaixo.
+              </p>
+            </div>
+
+            {/* Seletor visual de Tipo de Conta */}
+            <div>
+              <span className="block text-xs font-extrabold uppercase tracking-wider text-slate-500">
+                Tipo de conta
+              </span>
+              <input type="hidden" name="accountType" value={accountType} />
+              <div className="mt-2.5 grid gap-2.5 sm:grid-cols-3">
+                {ACCOUNT_OPTIONS.map((opt) => {
+                  const Icon = opt.icon;
+                  const active = accountType === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      disabled={Boolean(profile)}
+                      onClick={() => setAccountType(opt.value)}
+                      className={`flex flex-col items-start rounded-2xl border p-3.5 text-left transition-all ${
+                        active
+                          ? 'border-blue-600 bg-blue-50/70 text-[#0c2340] ring-2 ring-blue-600/20'
+                          : 'border-slate-200 bg-white text-slate-700 hover:border-blue-300 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span
+                        className={`inline-flex h-8 w-8 items-center justify-center rounded-xl ${
+                          active ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
+                        <Icon size={16} />
+                      </span>
+                      <span className="mt-2.5 text-xs font-extrabold text-[#0c2340]">
+                        {opt.label}
+                      </span>
+                      <span className="mt-0.5 text-[11px] leading-snug text-slate-500">
+                        {opt.desc}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Nome e Data de nascimento lado a lado */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-xs font-bold text-slate-700">
+                Nome completo
+                <input
+                  name="name"
+                  required
+                  maxLength={120}
+                  placeholder="Seu nome completo"
+                  defaultValue={profile?.name || suggestedName || ''}
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:bg-white"
+                />
+              </label>
+
+              <label className="text-xs font-bold text-slate-700">
+                Data de nascimento
+                <input
+                  name="birthDate"
+                  type="date"
+                  required
+                  defaultValue={profile?.birthDate || ''}
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-slate-50/50 px-3.5 py-2.5 text-sm font-medium text-slate-900 focus:bg-white"
+                />
+              </label>
+            </div>
+
+            <p className="rounded-xl border border-blue-100 bg-blue-50/60 px-4 py-2.5 text-xs text-slate-600">
+              Menores precisam de cadastro pelo responsável adulto. Idade mínima atendida:{' '}
+              <strong className="text-[#0c2340]">{config.minimumAge} anos</strong>.
+            </p>
+
+            {/* Checkbox de Termos e Privacidade */}
+            <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 text-xs leading-relaxed text-slate-700 transition-colors hover:border-blue-300">
+              <input
+                name="terms"
+                type="checkbox"
+                required
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-blue-600"
+              />
+              <span>
+                Li e concordo com os{' '}
+                <a href="/termos" target="_blank" rel="noopener noreferrer" className="font-bold">
+                  Termos de Uso
+                </a>{' '}
+                e o{' '}
+                <a
+                  href="/privacidade"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold"
+                >
+                  Aviso de Privacidade
+                </a>{' '}
+                (versão {config.termsVersion}).
+              </span>
+            </label>
+
+            {message && (
+              <p
+                role="status"
+                className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-800"
+              >
+                {message}
+              </p>
+            )}
+          </div>
+
+          <button
+            disabled={busy}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border-0 bg-gradient-to-r from-[#0066F6] to-[#0284C7] px-6 py-4 text-sm font-extrabold text-white shadow-lg shadow-blue-600/25 transition-all hover:from-blue-700 hover:to-sky-700"
+          >
+            <span>{busy ? 'Salvando seu cadastro…' : 'Salvar cadastro'}</span>
+            {!busy && <ArrowRight size={17} />}
+          </button>
+        </form>
+      </div>
+    </section>
   );
 }
 export function FamilyForm({ config, onSaved }: { config: any; onSaved: () => Promise<void> }) {
