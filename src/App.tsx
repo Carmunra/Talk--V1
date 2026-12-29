@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef, lazy, Suspense } from 'react';
+import { LogOut, Pin, PinOff } from 'lucide-react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from './lib/firebase';
 import { api, post } from './lib/apiClient';
@@ -69,6 +70,8 @@ export default function App() {
     [platformView, setPlatformView] = useState<boolean>(() =>
       location.pathname.replace(/\/$/, '') === '/plataforma',
     ),
+    [sidebarPinned, setSidebarPinned] = useState(false),
+    [sidebarHovered, setSidebarHovered] = useState(false),
     [teachers, setTeachers] = useState<Teacher[]>([]);
   const [lessons, setLessons] = useState<any[]>([]),
     [subscriptions, setSubscriptions] = useState<SubscriptionSummary[]>([]),
@@ -269,6 +272,7 @@ export default function App() {
   };
   const activeTrack = getTrackBySlug(activeTrackSlug);
   const publicLanding = !firebaseUser && !loadingAuth && tab === 'teachers';
+  const sidebarExpanded = sidebarPinned || sidebarHovered;
   const needsRegistration = Boolean(
     firebaseUser &&
       session &&
@@ -277,19 +281,49 @@ export default function App() {
   return (
     <div className={`min-h-screen bg-[#f4f8fc] text-slate-800 ${!publicLanding ? 'lg:flex' : ''}`}>
       {!publicLanding && (
-        <aside className="flex w-full flex-col justify-between border-b border-slate-800 bg-[#0c2340] p-4 text-white lg:sticky lg:top-0 lg:h-screen lg:w-72 lg:shrink-0 lg:overflow-y-auto lg:border-b-0 lg:border-r lg:p-5">
+        <aside
+          onMouseEnter={() => setSidebarHovered(true)}
+          onMouseLeave={() => setSidebarHovered(false)}
+          className={`flex w-full flex-col justify-between border-b border-slate-800 bg-[#0c2340] p-4 text-white transition-[width] duration-200 ease-out lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:overflow-y-auto lg:overflow-x-hidden lg:border-b-0 lg:border-r ${
+            sidebarExpanded ? 'lg:w-72 lg:p-5' : 'lg:w-[82px] lg:p-3.5'
+          }`}
+        >
           <div className="space-y-5">
-            <div className="flex items-center justify-between gap-3">
+            <div
+              className={`flex items-center gap-2 ${
+                sidebarExpanded ? 'justify-between' : 'justify-between lg:justify-center'
+              }`}
+            >
               <a
                 href="/"
                 aria-label="Talkê, início"
-                className="inline-flex rounded-2xl bg-white px-3 py-1.5 no-underline shadow-xs"
+                className="inline-flex rounded-2xl bg-white px-2.5 py-1.5 no-underline shadow-xs"
               >
-                <TalkeLogo size="xs" showSubtitle={false} />
+                {sidebarExpanded ? (
+                  <TalkeLogo size="xs" showSubtitle={false} />
+                ) : (
+                  <TalkeLogo size="xs" variant="icon" showSubtitle={false} />
+                )}
               </a>
-              <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold text-sky-200">
-                50 min · 1:1
-              </span>
+              <button
+                type="button"
+                onClick={() => setSidebarPinned((p) => !p)}
+                title={
+                  sidebarPinned
+                    ? 'Ativar modo retrátil automático'
+                    : 'Fixar barra lateral aberta'
+                }
+                aria-label={
+                  sidebarPinned
+                    ? 'Ativar modo retrátil automático'
+                    : 'Fixar barra lateral aberta'
+                }
+                className={`hidden h-8 w-8 items-center justify-center rounded-xl border border-white/15 bg-white/10 p-0 text-sky-200 hover:bg-white/20 hover:text-white ${
+                  sidebarExpanded ? 'lg:inline-flex' : 'lg:hidden'
+                }`}
+              >
+                {sidebarPinned ? <PinOff size={15} /> : <Pin size={15} />}
+              </button>
             </div>
 
             {!needsRegistration && (
@@ -325,6 +359,7 @@ export default function App() {
                 active={active}
                 role={role}
                 isAdmin={session?.isAdmin}
+                collapsed={!sidebarExpanded}
                 onNavigate={setTab}
               />
             )}
@@ -332,27 +367,37 @@ export default function App() {
 
           <div className="mt-5 border-t border-white/10 pt-4">
             {firebaseUser ? (
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-extrabold text-white">
-                    {session?.profile?.name || firebaseUser.displayName || 'Sua conta'}
-                  </p>
-                  <p className="truncate text-[11px] text-sky-200/75">
-                    {role === 'TEACHER'
-                      ? 'Professor'
-                      : role === 'GUARDIAN'
-                        ? 'Responsável'
-                        : 'Aluno Talkê'}
-                  </p>
-                </div>
+              <div
+                className={`flex items-center gap-3 ${
+                  sidebarExpanded ? 'justify-between' : 'justify-between lg:justify-center'
+                }`}
+              >
+                {sidebarExpanded && (
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-extrabold text-white">
+                      {session?.profile?.name || firebaseUser.displayName || 'Sua conta'}
+                    </p>
+                    <p className="truncate text-[11px] text-sky-200/75">
+                      {role === 'TEACHER'
+                        ? 'Professor'
+                        : role === 'GUARDIAN'
+                          ? 'Responsável'
+                          : 'Aluno Talkê'}
+                    </p>
+                  </div>
+                )}
                 <button
                   onClick={async () => {
                     await logout();
                     setTab('teachers');
                   }}
-                  className="shrink-0 rounded-xl border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-white hover:bg-white/20"
+                  title="Sair"
+                  className={`shrink-0 inline-flex items-center justify-center rounded-xl border border-white/15 bg-white/10 text-xs font-bold text-white hover:bg-white/20 ${
+                    sidebarExpanded ? 'gap-1.5 px-3 py-1.5' : 'h-10 w-10 p-0'
+                  }`}
                 >
-                  Sair
+                  <LogOut size={15} />
+                  <span className={sidebarExpanded ? '' : 'sr-only'}>Sair</span>
                 </button>
               </div>
             ) : (
@@ -360,7 +405,7 @@ export default function App() {
                 onClick={() => void action(loginWithGoogle, 'Login realizado')}
                 className="w-full rounded-xl border-0 bg-blue-600 py-2.5 text-xs font-extrabold text-white hover:bg-blue-700"
               >
-                Entrar com Google
+                {sidebarExpanded ? 'Entrar com Google' : 'Entrar'}
               </button>
             )}
           </div>

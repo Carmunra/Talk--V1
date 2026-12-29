@@ -37,6 +37,7 @@ export function LaunchNavigation({
   active,
   role,
   isAdmin = false,
+  collapsed = false,
   onNavigate,
 }: {
   items: string[][];
@@ -44,6 +45,7 @@ export function LaunchNavigation({
   active: boolean;
   role?: string;
   isAdmin?: boolean;
+  collapsed?: boolean;
   onNavigate: (value: string) => void;
 }) {
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches);
@@ -63,7 +65,12 @@ export function LaunchNavigation({
       <button
         type="button"
         key={value}
-        className={`flex w-full items-center gap-3 whitespace-nowrap rounded-xl border-0 px-3.5 py-2.5 text-left text-sm font-bold transition-all ${
+        title={collapsed ? label : undefined}
+        className={`flex items-center whitespace-nowrap rounded-xl border-0 text-left text-sm font-bold transition-all ${
+          collapsed
+            ? 'h-10 w-10 justify-center p-0 mx-auto'
+            : 'w-full gap-3 px-3.5 py-2.5'
+        } ${
           isSelected
             ? 'selected bg-white text-[#0c2340] shadow-md shadow-black/15'
             : 'bg-transparent text-slate-300 hover:bg-white/10 hover:text-white'
@@ -77,8 +84,8 @@ export function LaunchNavigation({
           }
         }}
       >
-        <Icon size={16} className={isSelected ? 'shrink-0 text-blue-600' : 'shrink-0 text-sky-300'} />
-        <span className="truncate">{label}</span>
+        <Icon size={17} className={isSelected ? 'shrink-0 text-blue-600' : 'shrink-0 text-sky-300'} />
+        <span className={collapsed ? 'sr-only' : 'truncate'}>{label}</span>
       </button>
     );
   };
@@ -95,13 +102,17 @@ export function LaunchNavigation({
       <details
         open={open}
         onToggle={(e) => setOpen(e.currentTarget.open)}
-        className="rounded-2xl border border-white/10 bg-white/[0.04] p-2.5"
+        className={`rounded-2xl border border-white/10 bg-white/[0.04] ${
+          collapsed ? 'p-1.5' : 'p-2.5'
+        }`}
       >
         <summary
           ref={summary}
-          className="flex cursor-pointer list-none items-center justify-between px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-sky-300/90 hover:text-white"
+          className={`flex cursor-pointer list-none items-center text-[11px] font-extrabold uppercase tracking-wider text-sky-300/90 hover:text-white ${
+            collapsed ? 'justify-center py-1' : 'justify-between px-2 py-1'
+          }`}
         >
-          <span>Mais opções</span>
+          <span className={collapsed ? 'sr-only' : ''}>Mais opções</span>
           <ChevronDown
             size={15}
             className="talke-chevron text-sky-300/80 transition-transform duration-200"
