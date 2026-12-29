@@ -150,7 +150,7 @@ describe('Fluxos comerciais protegidos com Auth emulator e gateway de teste', ()
       'pagamento em acompanhamento',
     );
     cy.contains('button', 'Sair').click();
-    cy.contains('button', 'Entrar com Google').should('be.visible');
+    cy.contains('button', 'Cadastre-se').should('be.visible');
     cy.contains('A contratação dos planos ainda não está disponível.').should('not.exist');
     login('other');
     cy.contains('button', 'Planos').click();
@@ -446,7 +446,7 @@ describe('Fluxos comerciais protegidos com Auth emulator e gateway de teste', ()
       .should('have.length', 1);
     cy.contains('button', 'Sair').click();
     cy.contains('button', 'Meus dados').should('not.exist');
-    cy.contains('button', 'Entrar com Google').should('be.visible');
+    cy.contains('button', 'Cadastre-se').should('be.visible');
   });
   it('resposta atrasada da conta anterior não reaparece depois da troca de sessão', () => {
     login('student');
@@ -475,7 +475,7 @@ describe('Fluxos comerciais protegidos com Auth emulator e gateway de teste', ()
     ).as('delayedLessons');
     cy.contains('button', 'Atualizar status').click();
     cy.contains('button', 'Sair').click();
-    cy.contains('button', 'Entrar com Google').should('be.visible');
+    cy.contains('button', 'Cadastre-se').should('be.visible');
     cy.get('[aria-label="E-mail de teste"]').type('other@example.test');
     cy.get('[aria-label="Senha de teste"]').type(password, { log: false });
     cy.contains('button', 'Entrar no emulador').click();
