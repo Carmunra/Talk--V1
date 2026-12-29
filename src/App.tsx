@@ -11,6 +11,15 @@ import { PrivacyNotice } from './components/PrivacyNotice';
 import { SupportContacts } from './components/SupportContacts';
 import { MonthlyPlans } from './components/MonthlyPlans';
 import { PublicLanding } from './components/PublicLanding';
+import { TalkeLogo } from './components/TalkeLogo';
+import { LandingIntentProvider } from './context/LandingIntentContext';
+import { TrackDetailPage } from './components/TrackDetailPage';
+import { TalkePlatformApp } from './components/TalkePlatformApp';
+import {
+  extractTrackSlugFromPath,
+  getTrackBySlug,
+  type TrackSlug,
+} from './data/tracksData';
 import {
   SubscriptionPanel,
   SubscriptionPurchase,
@@ -53,6 +62,12 @@ export default function App() {
           : location.pathname === '/planos'
             ? 'plans'
             : 'teachers',
+    ),
+    [activeTrackSlug, setActiveTrackSlug] = useState<TrackSlug | null>(() =>
+      extractTrackSlugFromPath(location.pathname),
+    ),
+    [platformView, setPlatformView] = useState<boolean>(() =>
+      location.pathname.replace(/\/$/, '') === '/plataforma',
     ),
     [teachers, setTeachers] = useState<Teacher[]>([]);
   const [lessons, setLessons] = useState<any[]>([]),
@@ -218,38 +233,78 @@ export default function App() {
       );
     else setPurchase(plan);
   };
+  useEffect(() => {
+    const onPopState = () => {
+      setActiveTrackSlug(extractTrackSlugFromPath(window.location.pathname));
+      setPlatformView(window.location.pathname.replace(/\/$/, '') === '/plataforma');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
   if (!config)
     return (
       <main className="p-8">
         <p role="status">{message || 'Carregando Talkê…'}</p>
       </main>
     );
+  const openTrack = (slug: TrackSlug) => {
+    setPlatformView(false);
+    setActiveTrackSlug(slug);
+    window.history.pushState({}, '', `/trilhas/${slug}`);
+  };
+  const openPlatform = () => {
+    setActiveTrackSlug(null);
+    setPlatformView(true);
+    window.history.pushState({}, '', '/plataforma');
+  };
+  const closeTrack = () => {
+    setActiveTrackSlug(null);
+    setPlatformView(false);
+    if (
+      window.location.pathname.startsWith('/trilhas/') ||
+      window.location.pathname.replace(/\/$/, '') === '/plataforma'
+    ) {
+      window.history.pushState({}, '', '/');
+    }
+  };
+  const activeTrack = getTrackBySlug(activeTrackSlug);
   const publicLanding = !firebaseUser && !loadingAuth && tab === 'teachers';
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800">
+    <div className="min-h-screen bg-[#f6fafe] text-slate-800">
       {!publicLanding && (
-        <header className="bg-white border-b p-4 flex items-center justify-between flex-wrap gap-4">
-          <a href="/" className="text-3xl font-bold text-blue-700">
-            Talkê<span className="text-sky-400">.</span>
-          </a>
-          <span>Aulas de inglês · 50 minutos</span>
-          {firebaseUser ? (
-            <div className="flex gap-4 items-center">
-              <span>{session?.profile?.name || firebaseUser.displayName || 'Sua conta'}</span>
-              <button
-                onClick={async () => {
-                  await logout();
-                  setTab('teachers');
-                }}
-              >
-                Sair
-              </button>
+        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 md:px-8">
+            <div className="flex items-center gap-4">
+              <a href="/" aria-label="Talkê, início" className="no-underline">
+                <TalkeLogo size="sm" showSubtitle={false} />
+              </a>
+              <span className="hidden rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700 sm:inline-flex">
+                Aulas de inglês · 50 minutos
+              </span>
             </div>
-          ) : (
-            <button onClick={() => void action(loginWithGoogle, 'Login realizado')}>
-              Entrar com Google
-            </button>
-          )}
+            {firebaseUser ? (
+              <div className="flex items-center gap-3">
+                <span className="text-sm font-semibold text-slate-700">
+                  {session?.profile?.name || firebaseUser.displayName || 'Sua conta'}
+                </span>
+                <button
+                  onClick={async () => {
+                    await logout();
+                    setTab('teachers');
+                  }}
+                >
+                  Sair
+                </button>
+              </div>
+            ) : (
+              <button
+                onClick={() => void action(loginWithGoogle, 'Login realizado')}
+                className="border-0 bg-blue-600 text-white hover:bg-blue-700"
+              >
+                Entrar com Google
+              </button>
+            )}
+          </div>
         </header>
       )}
       {import.meta.env.MODE === 'test' && !firebaseUser && (
@@ -418,35 +473,82 @@ export default function App() {
         ) : tab === 'teachers' ? (
           <>
             {!firebaseUser && !loadingAuth ? (
-              <PublicLanding
-                onLogin={() => void action(loginWithGoogle, 'Login realizado')}
-                onNavigate={setTab}
-                minorsEnabled={config.minorsEnabled}
-                legalName={config.legalName}
-                supportEmail={config.supportEmail}
-                plans={
-                  <MonthlyPlans
-                    plans={config.monthlyPlans}
-                    compact
-                    onSelect={config.subscriptionsEnabled ? selectPlan : undefined}
+              <LandingIntentProvider>
+                {platformView ? (
+                  <TalkePlatformApp
+                    onBackSite={closeTrack}
+                    onLogin={() => void action(loginWithGoogle, 'Login realizado')}
                   />
-                }
-                teachers={
-                  <>
-                    <TeacherDirectory
-                      monthlyOnly={!config.paymentsEnabled}
-                      teachers={teachers}
-                      currentStudent={student}
-                      onSelectTeacher={setProfileTeacher}
-                      onBookTeacher={() => setMessage('Entre e conclua o cadastro para reservar.')}
-                      onGoToDiagnostic={() => void action(loginWithGoogle, 'Login realizado')}
-                    />
-                    {!teachers.length && (
-                      <p>Nenhum professor disponível para reservas neste momento.</p>
-                    )}
-                  </>
-                }
-              />
+                ) : activeTrack ? (
+                  <TrackDetailPage
+                    track={activeTrack}
+                    onBackHome={closeTrack}
+                    onSelectTrack={openTrack}
+                    onLogin={() => void action(loginWithGoogle, 'Login realizado')}
+                    minorsEnabled={config.minorsEnabled}
+                    legalName={config.legalName}
+                    supportEmail={config.supportEmail}
+                    plans={
+                      <MonthlyPlans
+                        plans={config.monthlyPlans}
+                        compact
+                        onSelect={config.subscriptionsEnabled ? selectPlan : undefined}
+                      />
+                    }
+                    teachers={
+                      <>
+                        <TeacherDirectory
+                          monthlyOnly={!config.paymentsEnabled}
+                          teachers={teachers}
+                          currentStudent={student}
+                          onSelectTeacher={setProfileTeacher}
+                          onBookTeacher={() =>
+                            setMessage('Entre e conclua o cadastro para reservar.')
+                          }
+                          onGoToDiagnostic={() => void action(loginWithGoogle, 'Login realizado')}
+                        />
+                        {!teachers.length && (
+                          <p>Nenhum professor disponível para reservas neste momento.</p>
+                        )}
+                      </>
+                    }
+                  />
+                ) : (
+                  <PublicLanding
+                    onLogin={() => void action(loginWithGoogle, 'Login realizado')}
+                    onNavigate={setTab}
+                    onOpenTrack={openTrack}
+                    onOpenPlatform={openPlatform}
+                    minorsEnabled={config.minorsEnabled}
+                    legalName={config.legalName}
+                    supportEmail={config.supportEmail}
+                    plans={
+                      <MonthlyPlans
+                        plans={config.monthlyPlans}
+                        compact
+                        onSelect={config.subscriptionsEnabled ? selectPlan : undefined}
+                      />
+                    }
+                    teachers={
+                      <>
+                        <TeacherDirectory
+                          monthlyOnly={!config.paymentsEnabled}
+                          teachers={teachers}
+                          currentStudent={student}
+                          onSelectTeacher={setProfileTeacher}
+                          onBookTeacher={() =>
+                            setMessage('Entre e conclua o cadastro para reservar.')
+                          }
+                          onGoToDiagnostic={() => void action(loginWithGoogle, 'Login realizado')}
+                        />
+                        {!teachers.length && (
+                          <p>Nenhum professor disponível para reservas neste momento.</p>
+                        )}
+                      </>
+                    }
+                  />
+                )}
+              </LandingIntentProvider>
             ) : (
               <TeacherDirectory
                 monthlyOnly={!config.paymentsEnabled}
