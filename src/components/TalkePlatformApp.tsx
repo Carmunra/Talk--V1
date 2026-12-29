@@ -28,6 +28,12 @@ import { TalkeLogo } from './TalkeLogo';
 import { TRACKS_DATA } from '../data/tracksData';
 import { useLocalState } from '../lib/useLocalState';
 import { PlatformDrills } from './PlatformDrills';
+import {
+  WEEK_DAYS,
+  WeeklyCalendarGrid,
+  createInitialWeeklySlots,
+  type CalendarSlot,
+} from './WeeklyCalendarGrid';
 
 type RoleView = 'student' | 'teacher';
 type StudentTab = 'home' | 'tracks' | 'practice' | 'materials' | 'schedule';
@@ -139,17 +145,13 @@ export function TalkePlatformApp({
     {},
   );
 
-  // Schedule & Meet link state
+  // Schedule & Meet link state (persisted Monday-Sunday weekly calendar)
   const [meetLink, setMeetLink] = useState('https://meet.google.com/talke-aula-101');
   const [bookedToast, setBookedToast] = useState('');
-  const [teacherSlots, setTeacherSlots] = useState([
-    { id: 'ts1', day: 'Ter', time: '08:00', open: true, bookedBy: 'Ana Paula' },
-    { id: 'ts2', day: 'Ter', time: '19:00', open: true, bookedBy: '' },
-    { id: 'ts3', day: 'Qua', time: '19:00', open: true, bookedBy: 'Ana Paula' },
-    { id: 'ts4', day: 'Qui', time: '09:00', open: true, bookedBy: '' },
-    { id: 'ts5', day: 'Sex', time: '12:00', open: false, bookedBy: '' },
-    { id: 'ts6', day: 'Sáb', time: '10:00', open: true, bookedBy: '' },
-  ]);
+  const [weeklySlots, setWeeklySlots] = useLocalState<CalendarSlot[]>(
+    'talke_demo_weekly_calendar_v1',
+    createInitialWeeklySlots(),
+  );
   const [newNoteText, setNewNoteText] = useState('');
   const [newHwText, setNewHwText] = useState('');
 
@@ -177,14 +179,30 @@ export function TalkePlatformApp({
   const handleBookSlot = (slotId: string) => {
     if (credits <= 0) {
       setBookedToast('Sem créditos disponíveis no ciclo atual.');
+      window.setTimeout(() => setBookedToast(''), 4000);
       return;
     }
-    setTeacherSlots((prev) =>
-      prev.map((s) => (s.id === slotId ? { ...s, bookedBy: 'Ana Paula' } : s)),
+    setWeeklySlots((prev) =>
+      prev.map((s) => (s.id === slotId ? { ...s, open: true, bookedBy: 'Ana Paula' } : s)),
     );
     setCredits((c) => Math.max(0, c - 1));
     setBookedToast('Aula reservada com sucesso! Link do Google Meet vinculado.');
     window.setTimeout(() => setBookedToast(''), 4000);
+  };
+
+  const handleCancelStudentSlot = (slotId: string) => {
+    setWeeklySlots((prev) =>
+      prev.map((s) => (s.id === slotId ? { ...s, open: true, bookedBy: '' } : s)),
+    );
+    setCredits((c) => c + 1);
+    setBookedToast('Aula cancelada com mais de 24h: 1 crédito devolvido ao seu plano!');
+    window.setTimeout(() => setBookedToast(''), 4000);
+  };
+
+  const handleToggleTeacherSlot = (slotId: string) => {
+    setWeeklySlots((prev) =>
+      prev.map((s) => (s.id === slotId && !s.bookedBy ? { ...s, open: !s.open } : s)),
+    );
   };
 
   const handleAddTeacherFeedback = (e: React.FormEvent) => {
@@ -763,49 +781,13 @@ export function TalkePlatformApp({
           )}
 
           {roleView === 'student' && studentTab === 'schedule' && (
-            <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="text-xl font-extrabold text-[#0c2340]">
-                    Reservar próxima aula com Marina Duarte
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Cada reserva consome 1 crédito do seu plano ({credits} disponíveis). Cancelamento
-                    grátis até 24h antes.
-                  </p>
-                </div>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {teacherSlots
-                  .filter((s) => s.open)
-                  .map((slot) => (
-                    <div
-                      key={slot.id}
-                      className="flex items-center justify-between rounded-2xl border border-slate-200 p-4"
-                    >
-                      <div>
-                        <p className="text-sm font-extrabold text-[#0c2340]">
-                          {slot.day} · {slot.time}
-                        </p>
-                        <p className="text-xs text-slate-500">50 min · Google Meet</p>
-                      </div>
-                      {slot.bookedBy ? (
-                        <span className="rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-extrabold text-emerald-700">
-                          Reservado
-                        </span>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => handleBookSlot(slot.id)}
-                          className="rounded-xl border-0 bg-blue-600 px-3.5 py-2 text-xs font-extrabold text-white hover:bg-blue-700"
-                        >
-                          Agendar
-                        </button>
-                      )}
-                    </div>
-                  ))}
-              </div>
-            </div>
+            <WeeklyCalendarGrid
+              mode="student"
+              slots={weeklySlots}
+              credits={credits}
+              onBookStudentSlot={handleBookSlot}
+              onCancelStudentSlot={handleCancelStudentSlot}
+            />
           )}
 
           {/* ==================== VISÃO DO PROFESSOR ==================== */}
@@ -842,24 +824,28 @@ export function TalkePlatformApp({
                 <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs">
                   <h3 className="text-base font-extrabold text-[#0c2340]">Aulas confirmadas</h3>
                   <div className="mt-4 space-y-2.5">
-                    {teacherSlots
+                    {weeklySlots
                       .filter((s) => s.bookedBy)
-                      .map((s) => (
-                        <div
-                          key={s.id}
-                          className="flex items-center justify-between rounded-2xl border border-blue-100 bg-blue-50/40 p-4"
-                        >
-                          <div>
-                            <p className="text-sm font-extrabold text-[#0c2340]">
-                              {s.day} às {s.time} · {s.bookedBy}
-                            </p>
-                            <p className="text-xs text-slate-500">50 min · Carreira & Tech</p>
+                      .map((s) => {
+                        const dayLabel =
+                          WEEK_DAYS.find((d) => d.key === s.dayKey)?.short || s.dayKey;
+                        return (
+                          <div
+                            key={s.id}
+                            className="flex items-center justify-between rounded-2xl border border-blue-100 bg-blue-50/40 p-4"
+                          >
+                            <div>
+                              <p className="text-sm font-extrabold text-[#0c2340]">
+                                {dayLabel} às {s.time} · {s.bookedBy}
+                              </p>
+                              <p className="text-xs text-slate-500">50 min · Carreira & Tech</p>
+                            </div>
+                            <span className="rounded-xl bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-800">
+                              R$ 40,00
+                            </span>
                           </div>
-                          <span className="rounded-xl bg-emerald-100 px-3 py-1 text-xs font-extrabold text-emerald-800">
-                            R$ 40,00
-                          </span>
-                        </div>
-                      ))}
+                        );
+                      })}
                   </div>
                 </div>
               </div>
@@ -883,51 +869,11 @@ export function TalkePlatformApp({
           )}
 
           {roleView === 'teacher' && teacherTab === 'agenda' && (
-            <div className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-xl font-extrabold text-[#0c2340]">
-                  Disponibilidade semanal (clique para abrir ou bloquear)
-                </h2>
-                <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500">
-                  <Clock size={14} /> Horário de Brasília
-                </span>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {teacherSlots.map((slot) => (
-                  <button
-                    key={slot.id}
-                    type="button"
-                    disabled={Boolean(slot.bookedBy)}
-                    onClick={() =>
-                      setTeacherSlots((prev) =>
-                        prev.map((s) => (s.id === slot.id ? { ...s, open: !s.open } : s)),
-                      )
-                    }
-                    className={`flex items-center justify-between rounded-2xl border p-4 text-left transition-all ${
-                      slot.bookedBy
-                        ? 'border-blue-200 bg-blue-50/60'
-                        : slot.open
-                          ? 'border-emerald-200 bg-emerald-50/40 hover:border-emerald-400'
-                          : 'border-slate-200 bg-slate-100/70 opacity-75'
-                    }`}
-                  >
-                    <div>
-                      <p className="text-sm font-extrabold text-[#0c2340]">
-                        {slot.day} · {slot.time}
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        {slot.bookedBy
-                          ? `Reservado (${slot.bookedBy})`
-                          : slot.open
-                            ? 'Aberto no catálogo'
-                            : 'Bloqueado'}
-                      </p>
-                    </div>
-                    <Layers size={16} className="text-slate-400" />
-                  </button>
-                ))}
-              </div>
-            </div>
+            <WeeklyCalendarGrid
+              mode="teacher"
+              slots={weeklySlots}
+              onToggleTeacherSlot={handleToggleTeacherSlot}
+            />
           )}
 
           {roleView === 'teacher' && teacherTab === 'students' && (
