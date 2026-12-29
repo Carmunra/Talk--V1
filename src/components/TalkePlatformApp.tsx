@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { TalkeLogo } from './TalkeLogo';
 import { TRACKS_DATA } from '../data/tracksData';
+import { useLocalState } from '../lib/useLocalState';
 
 type RoleView = 'student' | 'teacher';
 type StudentTab = 'home' | 'tracks' | 'practice' | 'materials' | 'schedule';
@@ -102,16 +103,16 @@ export function TalkePlatformApp({
   const [studentTab, setStudentTab] = useState<StudentTab>('home');
   const [teacherTab, setTeacherTab] = useState<TeacherTab>('dashboard');
 
-  // Shared live state between Student and Teacher views!
-  const [xp, setXp] = useState(420);
+  // Shared live state persisted in localStorage between Student and Teacher views
+  const [xp, setXp] = useLocalState('talke_demo_xp', 420);
   const [streak] = useState(7);
-  const [credits, setCredits] = useState(6);
-  const [homework, setHomework] = useState([
+  const [credits, setCredits] = useLocalState('talke_demo_credits', 6);
+  const [homework, setHomework] = useLocalState('talke_demo_homework', [
     { id: 'h1', text: 'Assistir à mini-aula de Numbers (1–10) com o ursinho Talkê', done: false },
     { id: 'h2', text: 'Praticar 5 flashcards de Carreira & Tech', done: false },
     { id: 'h3', text: 'Revisar o slide Lesson 13 — Work & Study', done: true },
   ]);
-  const [teacherNotes, setTeacherNotes] = useState([
+  const [teacherNotes, setTeacherNotes] = useLocalState('talke_demo_notes', [
     {
       id: 'n1',
       date: '26/12',
@@ -123,11 +124,14 @@ export function TalkePlatformApp({
   // Flashcards state
   const [cardIdx, setCardIdx] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const [masteredIds, setMasteredIds] = useState<string[]>([]);
+  const [masteredIds, setMasteredIds] = useLocalState<string[]>('talke_demo_mastered', []);
 
   // Materials lightbox + notes
   const [lightbox, setLightbox] = useState<{ title: string; img: string } | null>(null);
-  const [slideNotes, setSlideNotes] = useState<Record<string, string>>({});
+  const [slideNotes, setSlideNotes] = useLocalState<Record<string, string>>(
+    'talke_demo_slide_notes',
+    {},
+  );
 
   // Schedule & Meet link state
   const [meetLink, setMeetLink] = useState('https://meet.google.com/talke-aula-101');
